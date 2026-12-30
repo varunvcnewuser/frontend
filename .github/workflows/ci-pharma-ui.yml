@@ -151,10 +151,24 @@ jobs:
         run: echo "image_tag=sha-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
 
       - name: Configure AWS credentials (OIDC)
+        id: aws_oidc
         uses: aws-actions/configure-aws-credentials@v5
+        continue-on-error: true
         with:
           role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/pharma-dev-github-actions-role
           aws-region: ${{ env.AWS_REGION }}
+
+      - name: Configure AWS credentials (static fallback)
+        if: steps.aws_oidc.outcome != 'success'
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Verify AWS credentials
+        run: aws sts get-caller-identity
 
       - name: Login to Amazon ECR
         id: login-ecr
