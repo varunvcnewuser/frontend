@@ -23,8 +23,13 @@ permissions:
   pull-requests: read
 
 env:
+<<<<<<< HEAD
+  DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+  DOCKERHUB_REPOSITORY: pharma-ui
+=======
   AWS_REGION: ap-southeast-2
   ECR_REPOSITORY: pharma-ui
+>>>>>>> 3bc6ee4a880dde616c40f080ea054bfd6d455522
   GITOPS_REPO: ${{ vars.GITOPS_REPO }}
 
 jobs:
@@ -136,13 +141,17 @@ jobs:
           path: build/
 
   # ── 5. Docker Build, Trivy Scan & Push to ECR ────────────────────────────
+  # ── 5. Docker Build, Trivy Scan & Push to Docker Hub ──
   docker-build-push:
     name: Docker Build & Push
     runs-on: ubuntu-latest
     needs: build
+
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+
     outputs:
       image_tag: ${{ steps.tag.outputs.image_tag }}
+
     steps:
       - uses: actions/checkout@v5
 
@@ -150,35 +159,36 @@ jobs:
         id: tag
         run: echo "image_tag=sha-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
 
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v5
+      # Login to Docker Hub
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
         with:
-          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/pharma-dev-github-actions-role
-          aws-region: ${{ env.AWS_REGION }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
+      # Build Docker image
       - name: Build Docker image
         run: |
           docker build \
-            -t ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.tag.outputs.image_tag }} \
-            -t ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest .
+            -t ${{ secrets.DOCKERHUB_USERNAME }}/pharma-ui:${{ steps.tag.outputs.image_tag }} \
+            -t ${{ secrets.DOCKERHUB_USERNAME }}/pharma-ui:latest .
 
+      # Scan Docker image
       - name: Trivy — scan image for vulnerabilities
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.tag.outputs.image_tag }}
+          image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/pharma-ui:${{ steps.tag.outputs.image_tag }}
           format: sarif
           output: trivy-results.sarif
           severity: HIGH,CRITICAL
           exit-code: '0'
 
-      - name: Push image to ECR
+      # Push image to Docker Hub
+      - name: Push image to Docker Hub
         run: |
-          docker push ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.tag.outputs.image_tag }}
-          docker push ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/pharma-ui:${{ steps.tag.outputs.image_tag }}
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/pharma-ui:latest
+
 
   # ── 6. Deploy — DEV (direct push to gitops) ──────────────────────────────
   deploy-dev:
