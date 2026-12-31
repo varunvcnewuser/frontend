@@ -23,13 +23,8 @@ permissions:
   pull-requests: read
 
 env:
-<<<<<<< HEAD
   DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
   DOCKERHUB_REPOSITORY: pharma-ui
-=======
-  AWS_REGION: ap-southeast-2
-  ECR_REPOSITORY: pharma-ui
->>>>>>> 3bc6ee4a880dde616c40f080ea054bfd6d455522
   GITOPS_REPO: ${{ vars.GITOPS_REPO }}
 
 jobs:
