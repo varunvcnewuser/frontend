@@ -1,4 +1,4 @@
-// ESLint config for zen-pharma-frontend (React 18) edit 
+// ESLint config for zen-pharma-frontend (React 18) edit edit
 // Extends the react-app preset that ships with react-scripts — avoids
 // duplicating React-specific rules that react-scripts already configures.
 module.exports = {
